@@ -1,0 +1,57 @@
+name: Build Windows EXE
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  build:
+    runs-on: windows-2022
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install Qt
+        id: install-qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          arch: 'win64_msvc2022_64'
+
+      - name: Configure
+        run: cmake -S . -B build -A x64 -DCMAKE_PREFIX_PATH="${{ steps.install-qt.outputs.qt-path }}"
+
+      - name: Compile
+        run: cmake --build build --config Release
+
+      - name: Prepare portable application folder
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          $exe = "build/Release/EquipmentManagement.exe"
+          if (!(Test-Path $exe)) {
+            throw "Executable was not produced: $exe"
+          }
+          & "${{ steps.install-qt.outputs.qt-path }}/bin/windeployqt.exe" --release --compiler-runtime --dir dist $exe
+          if ($LASTEXITCODE -ne 0) {
+            throw "windeployqt failed with exit code $LASTEXITCODE"
+          }
+          Copy-Item $exe dist/EquipmentManagement.exe
+          @"
+          EQUIPMENT MANAGEMENT & SALES
+
+          Run EquipmentManagement.exe.
+
+          Your records are stored in the Windows application data folder.
+          Keep a backup of equipment_manager.sqlite to preserve your records.
+          "@ | Set-Content dist/README.txt
+
+      - name: Upload Windows application
+        uses: actions/upload-artifact@v4
+        with:
+          name: EquipmentManagement-Windows-x64
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
