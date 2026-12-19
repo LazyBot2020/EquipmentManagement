@@ -1,3 +1,4 @@
+
 #include <QApplication>
 #include <QMainWindow>
 #include <QWidget>
@@ -35,6 +36,7 @@
 #include <QPalette>
 #include <QGroupBox>
 #include <QAbstractButton>
+#include <functional>
 
 struct CartItem {
     int equipmentId;
@@ -1063,7 +1065,11 @@ private:
 
         layout->addWidget(totalLabel);
 
-        auto refreshCartTable = [this, table, totalLabel]() {
+        // Declare the function first so it can call itself.
+        std::function<void()> refreshCartTable;
+
+        refreshCartTable = [this, table, totalLabel,
+                            &dialog, &refreshCartTable]() {
             table->setRowCount(0);
 
             double total = 0;
@@ -1105,7 +1111,7 @@ private:
                     remove,
                     &QPushButton::clicked,
                     &dialog,
-                    [this, i, refreshCartTable]() {
+                    [this, i, &refreshCartTable]() {
                         cart.removeAt(i);
                         refreshCartTable();
                     });
