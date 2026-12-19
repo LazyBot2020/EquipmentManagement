@@ -7,8 +7,9 @@ set(CMAKE_AUTOMOC ON)
 
 find_package(Qt6 REQUIRED COMPONENTS Widgets Sql)
 
-qt_add_executable(EquipmentManagement
+qt_add_executable(EquipmentManagement WIN32
     main.cpp
 )
 
 target_link_libraries(EquipmentManagement PRIVATE Qt6::Widgets Qt6::Sql)
+
